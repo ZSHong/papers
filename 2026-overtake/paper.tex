@@ -1,0 +1,78 @@
+% !TeX encoding = UTF-8
+% 可直接上传 Overleaf 编译（编译器建议 XeLaTeX，使用 ctex 宏包）
+\documentclass[11pt,a4paper]{article}
+\usepackage[UTF8]{ctex}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\geometry{a4paper,margin=2.4cm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black}
+
+\title{\Large 许愿式超车：以代际入口为赌注、以非对称窗口为契约\\
+\large \normalfont Wishful Overtaking: Betting on Generational Entry Points with Asymmetric Windows as Contract}
+\author{ZSHong (专注) \\ \small 反事实推演 / 战略戏谑论文 · v1.0 · 2026 年 12 月}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+在存在强势在位者的市场中，后来者最常犯的错误是把「超越」理解为「在在位者最强的维度做得更好」。本文以 2008--2018 年中国互联网与游戏产业为反事实沙盘，提出许愿式超车（Wishful Overtaking）：不与在位者争夺既有关系链与流量入口，而是在平台代际迁移中识别其「看不上、来不及做、组织上做不了」的非对称窗口，以轻量赌注占位，并把每轮利润复投到下一代入口。我们形式化定义代际入口、护城河、非对称窗口与独立资产，论证三条原则，给出五阶段作战表与零依赖 Python 验证器。核心结论：超越不是赢得旧战争，而是提前站上新战场。\\[4pt]
+\textbf{关键词}：非对称竞争；代际入口；平台迁移；反事实规划
+\end{abstract}
+
+\section{引言：为什么「做一个更好的 XX」必败}
+在位者的优势不是单款产品，而是关系链复利、流量分发权、工业化产能与资本缓冲叠加的护城河 $M$。正面进攻等于用线性资源冲击十年复利。唯一可行路径是\textbf{代际换道}：每次终端、网络或交互范式迁移都会短暂重置竞争位形，产生 12--24 个月的非对称窗口 $\mathcal{W}$。
+
+\section{形式化模型}
+\begin{definition}[代际入口与护城河]
+时代 $t$ 的主导分发入口记为 $G_t$；在位者在 $G_t$ 上的资产 $M(G_t)$ 随经营时长近似复利增长。
+\end{definition}
+\begin{definition}[非对称窗口]
+新入口 $G_{t+1}$ 出现时，存在区间 $\mathcal{W}=[t_{\mathrm{open}},t_{\mathrm{close}}]$，在位者因组织惯性、既有收入冲突或技术依赖无法有效覆盖。
+\end{definition}
+\begin{definition}[非对称超车判据]
+设我方行动产出不依赖 $G_t$ 授权的独立资产 $A$。当且仅当存在 $G'\neq G_T$ 使 $\mathrm{Share}_A(G')>\mathrm{Share}_M(G')$ 且在 $t_{\mathrm{close}}$ 时现金流为正，称实现非对称超车。
+\end{definition}
+
+\section{三条战略原则}
+\begin{enumerate}
+\item \textbf{护城河不可正面折现律}：在 $G_t$ 正面抗衡的期望收益随在位者经营年限指数衰减；绝不复制社交 IM、绝不开服拼渠道。
+\item \textbf{窗口先发半衰律}：窗口价值随进入延迟快速半衰；上线时间比完成度更硬。
+\item \textbf{高点主动刹车律}：旧窗口收益最高时主动降低单一入口依赖，把利润复投到 $G_{t+1}$。
+\end{enumerate}
+
+\section{五阶段作战表（2008--2018）}
+\begin{table}[h]
+\centering
+\caption{反事实沙盘：错位打法与独立资产}
+\begin{tabular}{llll}
+\toprule
+阶段 & 错位打法 & 独立资产 $A$ & 必须拒绝 \\
+\midrule
+2008--2010 & iOS 原生与企业定制 & 上架速度、美元现金流 & 做 IM \\
+2011--2012 & 微信生态内容 + Android & 账号与行为数据 & 对标聊天 \\
+2013--2014 & 生态服务 + 推荐算法原型 & 推荐系统、支付闭环 & 靠单一平台导流 \\
+2015--2016 & 短视频 / 信息流 + 出海 & 算法壁垒、海外时长 & 拼买量重度手游 \\
+2017--2018 & 降游戏占比，双线信息流 & 抗政策现金流结构 & 加杠杆扩招 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+三个战场：新分发入口（算法替代关系链）、出海、卖铲子（工具与基础设施）。两个转身点：2011 年微信上线日、2017 年下半年。三个胜利指标：新形态用户时长领先、独立分发入口、政策寒冬中现金流为正。
+
+\section{参考实现}
+\texttt{2026-overtake/src/window\_wish.py} 为零依赖 Python 验证器：\texttt{--demo} 四条合规愿望全部 PASS (5/5)；\texttt{--tamper} 复现「2011 做对标聊天」，以触犯红线与单一入口依赖超限被拒（FAIL 3/5，$\Delta=0.4$）。
+
+\section{讨论、诚信声明与结论}
+事后视角既是本文的力量也是局限：知道窗口存在不等于能在当年拿到对的人与钱。**诚信声明**：本文为反事实思想实验与创意写作，不构成任何商业、投资或职业建议，不代表对真实企业的评价。\\[4pt]
+\textbf{结论}：超越不是赢得旧战争，而是提前站上新战场；把宏大愿望拆成「不碰什么、何时下注、攒下什么、何时刹车」四条可判定契约，战略才第一次拥有可执行真值。
+
+\begin{thebibliography}{9}
+\bibitem{wishful} ZSHong (2026). 许愿式计算：以愿望为规格、以可执行真值为契约的范式研究. \texttt{ZSHong/papers/2026-wishful-computing}.
+\bibitem{npc} ZSHong (2026). 许愿式 NPC：以对话意图为规格、以世界状态一致性为契约. \texttt{ZSHong/papers/2026-game-wish}.
+\bibitem{wishcrypto} Liu, G., et al. (2026). Do Alice and Bob Dream of the Oracle? Wishful Cryptanalysis. arXiv:2611.27729.
+\end{thebibliography}
+
+\end{document}
