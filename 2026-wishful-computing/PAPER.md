@@ -2,7 +2,7 @@
 
 **Wishful Computing: Specification by Wish and Execution as Truth**
 
-作者：ZSHong（@ZSHong，GitHub：https://github.com/ZSHong）  
+作者：ZSHong（@ZSHong）  
 版本：v1.0 · 2026 年 12 月  
 类型：概念性 / 戏谑性计算机科学论文（Conceptual & Satirical Paper）  
 关键词：许愿式编程，Wish Coding，智能体，形式化验证，可执行真值，愿望-验证鸿沟
@@ -207,14 +207,6 @@ python src/wish.py --demo
 
 ---
 
-## 附录 A：把它挂到 GitHub 的步骤
+## 附录 A：收录说明
 
-本文收录于总仓库 `ZSHong/papers` 的 `2026-wishful-computing/` 目录。在总仓库根目录执行：
-
-```bash
-git add .
-git commit -m "add: 2026-wishful-computing"
-git push -u origin main
-```
-
-若作为独立仓库发布，则先 `git init`，remote 设为 `https://github.com/ZSHong/papers.git`。建议顺手在仓库 Settings 里开启 GitHub Pages，或把 `PAPER.md` 渲染成 PDF 后附在 Release 中。
+本文收录于 `ZSHong/papers` 仓库的 `2026-wishful-computing/` 目录；运行方式与引用格式见同目录 `README.md`。

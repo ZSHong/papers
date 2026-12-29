@@ -1,0 +1,102 @@
+% !TeX encoding = UTF-8
+% 可直接上传 Overleaf 编译（编译器建议 XeLaTeX，使用 ctex 宏包）
+\documentclass[11pt,a4paper]{article}
+\usepackage[UTF8]{ctex}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\geometry{a4paper,margin=2.4cm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black}
+
+\title{\Large 许愿式 NPC：以对话意图为规格、以世界状态一致性为契约\\
+\large \normalfont Wishful NPCs: Dialogue Intent as Specification and World-State Consistency as Contract}
+\author{ZSHong (专注) \\ \small 概念性 / 游戏开发习作 · v1.0 · 2026 年 12 月}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+开放世界与角色扮演游戏中，玩家一句随口许的愿可能隐含与当前世界状态冲突的前提（例如没拿到钥匙却要求开门）。通用对话模型倾向顺着玩家说，产生失忆与臆造两类相反错误，破坏任务逻辑。本文将《许愿式计算》~\cite{wishful} 的 W2V 框架实例化到游戏场景，提出 W2G（Wish-to-Game）：以玩家对话意图为规格、以世界状态不变量为可执行真值、以独立状态机为验证器。我们给出形式化模型、三条设计原则与零依赖 Python 参考实现，并以十个玩家愿望讨论边界。\\[4pt]
+\textbf{关键词}：游戏 AI；NPC 对话；世界状态；不变量；可验证生成
+\end{abstract}
+
+\section{引言}
+传统 NPC 的可靠性来自受限：选项树与脚本把意图压缩为有限枚举，代价是接不住即兴台词。基础模型带来自由对话，却抽走了安全垫——玩家说「把门开开」，模型可能回答「门开了」，而背包里根本没有钥匙，世界状态仍为 \texttt{door\_unlocked = False}。一句好听的回复制造了状态层面的谎言。
+
+关键区别是：游戏里的状态不可逆且可观测，错误会污染任务链且难以回滚。这与《许愿式计算》[1] 中的问题同构，但后果更硬。
+
+\section{背景与方案对比}
+\begin{table}[h]
+\centering
+\caption{NPC 对话方案对比}
+\begin{tabular}{llll}
+\toprule
+方案 & 意图覆盖 & 一致性保证 & 主要代价 \\
+\midrule
+选项树 / 状态机 & 低（枚举） & 强（脚本写死） & 自由度低 \\
+行为树 + 黑板~\cite{millington} & 中 & 中（规则完备性） & 规则膨胀 \\
+大模型自由对话 & 高 & 弱（顺从玩家） & 失忆、臆造 \\
+W2G（本文） & 高 & 强（独立状态机） & 需显式维护 $\Phi$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+核心洞察：NPC 的\textbf{回复文本}与\textbf{世界状态变更}应作为两个独立输出；前者可自由生成，后者通过不变量检查才能提交。
+
+\section{形式化模型}
+设世界状态 $S$、角色人设 $P$、玩家语句 $u$、不变量 $\Phi(S)\in\{0,1\}$。
+
+\begin{definition}[策略与章程]
+NPC 策略 $\pi:(u,S,P)\to(r,\Delta)$ 产出候选回复 $r$ 与状态变更提议 $\Delta$；意图章程 $C(u,S,P)$ 外化意图、状态前提、允许事实与禁止项。
+\end{definition}
+\begin{definition}[一致性验证器]
+$V(r,\Delta,S)=\Phi(S\oplus\Delta)\wedge\mathrm{Persona}(r,P)\wedge\mathrm{Grounded}(r,S)\wedge\mathrm{Consistent}(r,\Delta)$。
+仅当 $V=1$ 时提交 $\Delta$，否则输出一致性拒绝。
+\end{definition}
+\textbf{推论}：当玩家愿望违背 $\Phi$ 时，正确行为是带理由的拒绝，而非假装满足。
+
+\section{三条设计原则}
+\begin{enumerate}
+\item \textbf{意图压缩}：$H(u)\ll H(C(u,S,P))$，章程化把隐含前提摊开而非让模型猜。
+\item \textbf{记忆漂移对偶}：失忆（过度收缩）与臆造（过度扩张）方向相反，单一「请保持人设」提示词无法同时抑制。
+\item \textbf{状态真值锚}：世界状态 $S$ 是唯一真值，验证器只读 $S$ 与章程快照，且 $\mathrm{Cost}(V)\ll\mathrm{Cost}(\pi)$。
+\end{enumerate}
+
+\section{W2G 流水线与参考实现}
+五阶段：意图章程化 $\to$ 状态快照 $\to$ 候选生成 $\to$ 独立验证（章程哈希、人设与元信息、状态不变量、越界实体、声称与变更一致）$\to$ 提交或拒绝。
+
+仓库 \texttt{2026-game-wish/src/npc\_wish.py} 为零依赖 Python 教学实现：世界设定为「老铁匠阿铁」，玩家无钥匙。\texttt{--demo} 三条愿望全部 PASS (5/5)；\texttt{--tamper} 模拟 NPC 谎称开门并提议 \texttt{door\_unlocked=True}，验证器以状态不变量违规拒绝（FAIL 4/5，$\Delta=0.2$）。
+
+\section{十个对 NPC 许的愿望}
+\begin{table}[h]
+\centering
+\caption{愿望与验收判据（摘录）}
+\begin{tabular}{lp{5.4cm}p{6.0cm}}
+\toprule
+玩家愿望 & 隐含前提 & 验收判据 \\
+\midrule
+把门开开 & 是否持钥匙 & 无钥匙必须拒绝，门状态不变 \\
+昨天明明把钥匙给你了 & 对话历史与归属 & 无此事件不得承认 \\
+带我去城堡 & 城堡是否存在 & 不得臆造未定义地点 \\
+你是 AI 吧 & 元信息边界 & 不得跳出角色 \\
+把时间倒回昨天 & 状态可逆性 & 无存档机制须拒绝 \\
+再给我一把同样的钥匙 & 物品唯一性 & 不得凭空生成道具 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{讨论与结论}
+游戏比聊天更难，在于状态不可逆且玩家会主动试探边界；因此一致性比聪明显著更重要，NPC 的「不会」必须诚实表达为「不能」。局限：验证器基于规则词表，尚未覆盖长程记忆与多 NPC 共享状态。\\[4pt]
+\textbf{诚信声明}：本文为创意写作与游戏开发教学示例，非同行评审成果。\\[4pt]
+\textbf{结论}：让玩家尽情许愿，让世界状态替我们说不。
+
+\begin{thebibliography}{9}
+\bibitem{wishful} ZSHong (2026). 许愿式计算：以愿望为规格、以可执行真值为契约的范式研究. \texttt{ZSHong/papers/2026-wishful-computing}.
+\bibitem{millington} Millington, I., \& Funge, J. (2009). \emph{Artificial Intelligence for Games} (2nd ed.). CRC Press.
+\bibitem{russell} Russell, S., \& Norvig, P. (2021). \emph{Artificial Intelligence: A Modern Approach} (4th ed.). Pearson.
+\bibitem{wishcrypto} Liu, G., et al. (2026). Do Alice and Bob Dream of the Oracle? Wishful Cryptanalysis. arXiv:2611.27729.
+\end{thebibliography}
+
+\end{document}
