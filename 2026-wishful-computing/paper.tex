@@ -1,0 +1,119 @@
+% !TeX encoding = UTF-8
+% 可直接上传 Overleaf 编译（编译器建议 XeLaTeX，使用 ctex 宏包）
+\documentclass[11pt,a4paper]{article}
+\usepackage[UTF8]{ctex}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\geometry{a4paper,margin=2.4cm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black}
+\usepackage{titlesec}
+
+\title{\Large 许愿式计算：以愿望为规格、以可执行真值为契约的范式研究\\
+\large \normalfont Wishful Computing: Specification by Wish and Execution as Truth}
+\author{ZSHong (专注) \\ \small 概念性 / 戏谑性论文 · v1.0 · 2026 年 12 月}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+2026 年前后，计算机领域接连出现了若干以「许愿」命名的新范式：以自然语言直接生成可交互应用的许愿式编程（Wish Coding）、将一句愿望转译为可检查科研项目的许愿式科研，以及以「大胆假设 + 盲态独立验证」为核心的许愿式密码分析（Wishful Cryptanalysis）。尽管应用场景迥异，三者共享同一底层结构：用户只给出低熵愿望，系统补全未言明的约束，并由某种可执行真值裁定结果是否成立。本文将上述实践统一为\textbf{许愿式计算（Wishful Computing）}框架，给出形式化模型与「愿望-验证鸿沟」$\Delta(w)$，论证三条半正式定律，提出 W2V（Wish-to-Verified）四阶段流水线与零依赖 Python 参考实现，并以十个计算机科学愿望作为案例研究。\\[4pt]
+\textbf{关键词}：许愿式编程；智能体；形式化验证；可执行真值；愿望-验证鸿沟
+\end{abstract}
+
+\section{引言}
+计算机科学的历史，是一部规格说明不断变短的历史。2025 年「Vibe Coding」流行时，人仍需待在 IDE 里对生成代码负责；2026 年的「Wish Coding（许愿式编程）」则把 IDE 也隐藏起来：用户面对对话框说一句愿望，直接得到可交互应用，迭代方式是继续许愿~\cite{wishcoding}。
+
+几乎同时，另外两条支线独立抵达了同一个词：许愿式科研把愿望转成「愿望章程 $\to$ 资源侦察 $\to$ 证据矩阵 $\to$ 可证伪假设 $\to$ 预注册 $\to$ 执行分析 $\to$ 独立验证」的状态机，明确拒绝把愿望直接当成结论~\cite{wishresearch}；许愿式密码分析借用数学中的 \emph{wishful thinking}，先大胆假设一条路走得通，再用独立盲态校验与算力实测卡死每一步~\cite{wishcrypto}。
+
+本文由此提出中心问题：\textbf{当「愿望」成为一等公民的规格说明，系统如何避免把「听起来对」误认为「真的对」？}
+
+\section{背景与范式谱系}
+\begin{table}[h]
+\centering
+\caption{四种相邻范式对比}
+\begin{tabular}{llll}
+\toprule
+范式 & 规格形态 & 工程环境可见性 & 验收责任方 \\
+\midrule
+Vibe Coding & 意图 + 迭代对话 & 高（IDE、仓库） & 人类开发者 \\
+Wish Coding~\cite{wishcoding} & 单句愿望 & 低（仅对话框） & 平台 / 生成结果 \\
+许愿式科研~\cite{wishresearch} & 愿望章程 & 中（阶段产物） & 预注册 + 人工结题 \\
+许愿式密码分析~\cite{wishcrypto} & 精确规范 + 算力预算 & 高（约束执行内核） & 盲态独立校验 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+一个反差是：名字里最像「许个愿就能成」的许愿式密码分析，恰恰对许愿约束最严——它在启动时锁定规范与算力预算，探索者与审查员物理隔离，审查员禁止复用探索者的任何代码（零导入原则）~\cite{wishcrypto}。「许愿」不是放松验证的理由，而是重新分配验证成本的理由。
+
+\section{形式化模型}
+令 $\mathcal{L}$ 为自然语言空间，$\mathcal{P}$ 为可执行工件空间。
+
+\begin{definition}[愿望与隐含约束]
+愿望 $w \in \mathcal{L}$ 是用户对目标的低熵自然语言描述，隐含依赖未言明的约束集合 $C(w)$。
+\end{definition}
+\begin{definition}[解释器与可执行真值]
+解释器 $I:\mathcal{L}\to\mathcal{P}$ 将愿望映射为工件；可执行真值 $E(p,c)\in\{0,1\}$ 判定工件 $p$ 是否满足约束 $c$；验证器 $V:\mathcal{P}\times\mathcal{L}\to\{0,1\}$ 定义为
+$V(p,w)=\bigwedge_{c\in C(w)} E(p,c)$。
+\end{definition}
+\begin{definition}[愿望-验证鸿沟]
+$\Delta(w)=1-\mathbb{E}_{p\sim I(w)}[V(p,w)]$，即解释器产出「用户真正想要的东西」的失败概率。
+\end{definition}
+
+\textbf{推论 1（章程的必要性）}：若 $C(w)$ 完全未外化，则 $V(\cdot,w)$ 不可计算。许愿式科研引入 \texttt{charter.md}~\cite{wishresearch}，本质是把 $C(w)$ 从隐式变为显式。
+
+\section{三条半正式定律}
+\begin{enumerate}
+\item \textbf{愿望压缩定律}：$H(w)\ll H(C(w)\mid w)$。一句话压缩掉上百个决策，解释器必须用先验填补，因此结果必然含未经验证的默认假设。
+\item \textbf{双重认知幻觉对偶律}：\emph{权威幻觉}把特定假设下的局部障碍误判为绝对禁区（过度收缩搜索空间）；\emph{推理幻觉}在无执行约束的纸面推导中产出伪证明（过度扩张可行集）。二者方向相反，单一提示词无法同时抑制，必须依赖非对称认知治理~\cite{wishcrypto}。
+\item \textbf{可执行真值锚定律}：许愿式流程收敛的工程条件是存在独立验证器 $V$ 满足 $\mathrm{Cost}(V)\ll\mathrm{Cost}(I)$ 且 $V\perp I$（盲态）。校验太贵或审查器复用生成器中间结论时，$\Delta(w)$ 会被系统性低估。
+\end{enumerate}
+
+\section{W2V 方法与参考实现}
+W2V（Wish-to-Verified）包含四阶段：\textbf{章程化}（外化 $C(w)$）、\textbf{对偶展开}（并行保守解与破界假设）、\textbf{生成与实测}（以可执行真值自动裁定推导）、\textbf{盲态验证}（零导入独立复核，失败则硬停机）。
+
+仓库 \texttt{src/wish.py} 给出零依赖 Python 最小实现：章程生成与验证器仅通过序列化快照通信，不共享状态；\texttt{--tamper} 开关模拟规格漂移，验证器输出 5/6、$\Delta(w)\approx 0.1667$ 并拒绝通过。
+
+\section{案例研究：十个计算机科学愿望}
+表~\ref{tab:wishes} 中「愿望可以天真，验收必须严肃」。
+
+\begin{table}[h]
+\centering
+\caption{十个愿望及其验收判据}
+\label{tab:wishes}
+\begin{tabular}{lp{5.2cm}p{4.8cm}}
+\toprule
+\# / 愿望 & 隐含约束 $C(w)$（摘录） & 验收判据 $V$ \\
+\midrule
+1 / Bug 自己写复现步骤 & 最小复现、环境版本、确定性触发 & 干净容器一次复现 \\
+2 / 编译器听懂我在骂它 & 定位到语义意图而非 token & 给出最小修复 diff \\
+3 / 文档与代码永远一致 & API 签名、示例、行为同步 & 所有示例通过 CI \\
+4 / 依赖升级不破坏东西 & 语义版本承诺真实成立 & 全量回归 + 差分测试 \\
+5 / 测试覆盖「没想到会坏」 & 属性与不变量，非行覆盖 & 变异测试存活率达标 \\
+6 / 一句话部署服务 & 资源限额、回滚、可观测性 & 健康检查 + 一键回滚 \\
+7 / AI 记得为何删掉那段代码 & 决策上下文关联提交历史 & 可从 commit 检索依据 \\
+8 / NPC 接得住瞎编台词 & 人设一致性、世界状态 & 连续 100 轮不越界 \\
+9 / 复现实验比跑实验还快 & 固定种子、锁定镜像、缓存 & 逐比特一致 \\
+10 / 论文自己证明没吹牛 & 每条断言可追溯至仓库文件 & 每条断言附可执行命令 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{讨论、局限与学术诚信}
+「许愿式」不等于「许个愿就能等来答案」~\cite{wishcrypto,wishresearch}。它真正把人从琐碎执行中解放出来，转投三件更难的事：定义什么算成功、设计足够便宜且独立的裁判、判断哪些愿望根本不该被满足。
+
+局限：形式化仅覆盖可判定验收的任务；$C(w)$ 的自动发现仍开放；验证器自身亦可能有缺陷。\textbf{诚信声明}：本文为创意写作与教学示例，不构成同行评审成果，不得用于投稿、学位申请或绩效材料。
+
+\section{结论}
+愿望越轻，验证就要越硬。这既是工程建议，也是这篇戏谑论文里唯一认真到底的主张：\emph{愿你的每一次许愿，都配得上一个独立运行的校验器。}
+
+\begin{thebibliography}{9}
+\bibitem{wishcoding} 百度智能云 (2026). Vibe Coding 与 Wish Coding：AI 应用开发范式对比与选型. \url{https://cloud.baidu.com/article/9523712}
+\bibitem{wishresearch} ForrestGump618 (2026). 许愿式科研（Wish Research）. Eve 项目文档. \url{https://github.com/ForrestGump618/Eve/blob/main/docs/WISH-RESEARCH.md}
+\bibitem{wishcrypto} Liu, G., et al. (2026). Do Alice and Bob Dream of the Oracle? Wishful Cryptanalysis. arXiv:2611.27729 [cs.CR].
+\bibitem{kerckhoffs} Kerckhoffs, A. (1883). La cryptographie militaire. \emph{Journal des Sciences Militaires}, IX, 5--38.
+\end{thebibliography}
+
+\end{document}
